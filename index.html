@@ -14,16 +14,17 @@
         <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme">◐</button>
       </div>
     </div>
-    <p class="subtitle">Drop a bank CSV. See where your money actually goes.</p>
+    <p class="subtitle">Drop a bank CSV or PDF statement. See where your money actually goes.</p>
   </header>
 
   <main>
     <section id="input-section">
       <div id="drop-zone" class="drop-zone">
         <div class="drop-icon">📂</div>
-        <p>Drop a CSV file here or click to browse</p>
+        <p>Drop a CSV or PDF file here or click to browse</p>
         <span class="drop-hint">Chase, BofA, Wells Fargo, Capital One, Amex, Citi, Discover, PNC, TD, US Bank &mdash; auto-detected</span>
-        <input type="file" id="file-input" accept=".csv,.txt,.tsv" hidden>
+        <span class="drop-hint">Supports CSV, TSV, TXT, and PDF bank statements</span>
+        <input type="file" id="file-input" accept=".csv,.txt,.tsv,.pdf" hidden>
       </div>
       <div class="paste-section">
         <label for="paste-area">Or paste transaction data</label>
@@ -99,6 +100,12 @@
     <span>All processing happens in your browser. No data leaves your device.</span>
   </footer>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
   <script src="parser.js"></script>
   <script src="categorizer.js"></script>
   <script src="analyzer.js"></script>

@@ -157,9 +157,49 @@
   }
 
   function readFile(file) {
-    var reader = new FileReader();
-    reader.onload = function (e) { processData(e.target.result); };
-    reader.readAsText(file);
+    var isPdf = file.type === 'application/pdf' || (file.name && file.name.toLowerCase().endsWith('.pdf'));
+    if (isPdf) {
+      var reader = new FileReader();
+      reader.onload = function (e) { extractPdfText(e.target.result).then(processData).catch(function () { showError('Could not read PDF. Try exporting as CSV from your bank.'); }); };
+      reader.readAsArrayBuffer(file);
+    } else {
+      var reader2 = new FileReader();
+      reader2.onload = function (e) { processData(e.target.result); };
+      reader2.readAsText(file);
+    }
+  }
+
+  function extractPdfText(arrayBuffer) {
+    if (typeof pdfjsLib === 'undefined') {
+      return Promise.reject(new Error('PDF.js not loaded'));
+    }
+    return pdfjsLib.getDocument({ data: arrayBuffer }).promise.then(function (pdf) {
+      var pages = [];
+      for (var i = 1; i <= pdf.numPages; i++) { pages.push(i); }
+      var allLines = [];
+      return pages.reduce(function (chain, pageNum) {
+        return chain.then(function () {
+          return pdf.getPage(pageNum).then(function (page) {
+            return page.getTextContent().then(function (content) {
+              var lastY = null;
+              var line = '';
+              for (var j = 0; j < content.items.length; j++) {
+                var item = content.items[j];
+                if (lastY !== null && Math.abs(item.transform[5] - lastY) > 2) {
+                  if (line.trim()) allLines.push(line.trim());
+                  line = '';
+                }
+                line += item.str + ' ';
+                lastY = item.transform[5];
+              }
+              if (line.trim()) allLines.push(line.trim());
+            });
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        return allLines.join('\n');
+      });
+    });
   }
 
   function processData(text) {
